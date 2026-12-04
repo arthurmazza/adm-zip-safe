@@ -56,7 +56,9 @@ module.exports = function (/*Buffer|null*/ inBuffer, /** object */ options) {
     }
 
     function readEntries() {
-        loadedEntries = true;
+        // loadedEntries is set only once every entry has been validated, so an archive
+        // rejected here (DUPLICATE_ENTRY, FILE_IN_THE_WAY) stays rejected: a caller that
+        // catches the error cannot go on to extract the partially read entry list
         entryTable = Object.create(null);
         if (mainHeader.diskEntries > (inBuffer.length - mainHeader.offset) / Utils.Constants.CENHDR) {
             throw Utils.Errors.DISK_ENTRY_TOO_LARGE();
@@ -109,6 +111,7 @@ module.exports = function (/*Buffer|null*/ inBuffer, /** object */ options) {
         }
         temporary.clear();
         makeTemporaryFolders();
+        loadedEntries = true;
     }
 
     function readMainHeader(/*Boolean*/ readNow) {

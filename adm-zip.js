@@ -818,13 +818,16 @@ module.exports = function (/**String*/ input, /** object */ options) {
                 }
                 if (existing) {
                     if (existing.isDirectory()) throw Utils.Errors.FILE_IN_THE_WAY(`"${entryName}"`);
-                    // written earlier in this same extraction: two entries, one file
-                    if (written.has(fileId(existing))) throw Utils.Errors.DUPLICATE_ENTRY(`"${entry.entryName}"`);
+                    // written earlier in this same extraction: two entries, one file.
+                    // A filesystem that reports no inode gives no id, so it cannot match
+                    const id = fileId(existing);
+                    if (id && written.has(id)) throw Utils.Errors.DUPLICATE_ENTRY(`"${entry.entryName}"`);
                 }
                 // false means a file from before this call was kept (overwrite === false)
                 if (filetools.writeFileTo(entryName, content, overwrite, fileAttr)) {
                     try {
-                        written.add(fileId(filetools.fs.statSync(entryName)));
+                        const id = fileId(filetools.fs.statSync(entryName));
+                        if (id) written.add(id);
                     } catch (err) {
                         /* custom fs without stat info */
                     }

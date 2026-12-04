@@ -115,6 +115,13 @@ describe("ADM-ZIP - Issue 587 - colliding entry names", () => {
             assert.throws(() => new Zip(buf).getEntry("hello.txt"));
             assert.throws(() => new Zip(buf).readAsText("hello.txt"));
         });
+
+        it("the rejection sticks: catching it does not leave a half-read archive to extract", () => {
+            const zip = new Zip(craft(cases["./hello.txt then hello.txt (Snyk report)"]));
+            assert.throws(() => zip.getEntries());
+            assert.throws(() => zip.extractAllTo(OUT, true));
+            assert.ok(nothingWritten());
+        });
     });
 
     describe("a file cannot also be a parent directory", () => {
@@ -174,6 +181,20 @@ describe("ADM-ZIP - Issue 587 - colliding entry names", () => {
 
             new Zip(buf).extractAllTo(OUT, true);
             assert.strictEqual(fs.readFileSync(path.join(OUT, "keep.txt"), "utf8"), "new");
+        });
+
+        it("re-extracting with overwrite=true works on a filesystem that reports no inode", () => {
+            // ino 0 must not become a shared id that makes every existing file a "duplicate"
+            const noInodeFs = Object.assign({}, fs, {
+                statSync: (p, o) => Object.assign(fs.statSync(p, o), { ino: 0 })
+            });
+            const zip = new Zip();
+            for (let i = 0; i < 30; i++) zip.addFile(`dir${i % 3}/file${i}.txt`, Buffer.from(`content ${i}`));
+            const buf = zip.toBuffer();
+
+            new Zip(buf, { fs: noInodeFs }).extractAllTo(OUT, true);
+            assert.doesNotThrow(() => new Zip(buf, { fs: noInodeFs }).extractAllTo(OUT, true));
+            assert.strictEqual(fs.readFileSync(path.join(OUT, "dir2", "file29.txt"), "utf8"), "content 29");
         });
 
         it("names differing only by case are fine on a case-sensitive filesystem", function () {
