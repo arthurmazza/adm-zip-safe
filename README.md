@@ -6,6 +6,23 @@ ADM-ZIP is a pure JavaScript implementation for zip data compression for [NodeJS
   <img src="https://github.com/cthackers/adm-zip/actions/workflows/ci.yml/badge.svg" alt="Build Status">
 </a>
 
+## About this fork (adm-zip-safe)
+
+`adm-zip-safe` is [adm-zip](https://github.com/cthackers/adm-zip) 0.6.1 plus the fix for
+[CVE-2026-116137](https://nvd.nist.gov/vuln/detail/CVE-2026-116137) / [GHSA-mv5w-h6hm-qcp7](https://github.com/advisories/GHSA-mv5w-h6hm-qcp7)
+([issue #587](https://github.com/cthackers/adm-zip/issues/587)): entry names that differ textually but resolve to the same
+path on disk (`./hello.txt` and `hello.txt`, `a/../x` and `x`, a file `a` next to `a/b`) are now rejected when the archive
+is read, so `getEntry()` / `readAsText()` can no longer validate one entry while `extractAllTo()` writes another.
+
+The fix is upstream [PR #588](https://github.com/cthackers/adm-zip/pull/588) plus the two follow-ups from its review. The
+API is unchanged. Projects that only get adm-zip through another package can swap it in with an alias:
+
+```json
+"overrides": { "adm-zip": "npm:adm-zip-safe@0.6.2-safe.1" }
+```
+
+(`resolutions` for Yarn). This fork is meant to be temporary: switch back to `adm-zip` once a release with the fix ships.
+
 # Installation
 
 With [npm](https://www.npmjs.com/) do:

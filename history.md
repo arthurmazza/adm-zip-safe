@@ -1,3 +1,13 @@
+0.6.2-safe.1 / 2026-12-04 (adm-zip-safe fork)
+=============================================
+
+Security
+* Fixed CVE-2026-116137 / GHSA-mv5w-h6hm-qcp7: entry names that differ textually but resolve to the same path on disk (`./x` and `x`, `a/../x` and `x`) were accepted as distinct entries, so `getEntry()`/`readAsText()` could validate one entry while `extractAllTo()` wrote another. Such archives are now rejected when read (`DUPLICATE_ENTRY`), and so is a file entry that is also the parent directory of another entry (`FILE_IN_THE_WAY`). `extractAllTo` also refuses to write two entries onto the same file on case-insensitive or normalising filesystems (#587, #588)
+* A rejected archive stays rejected: catching the read error no longer leaves a partially read entry list that `extractAllTo` would extract
+
+Bug fixes
+* Fixed a false `DUPLICATE_ENTRY` from the new same-file check when the filesystem reports no inode (ino 0) and an archive is re-extracted with overwrite
+
 0.6.0 / 2026-07-10
 ==================
 
